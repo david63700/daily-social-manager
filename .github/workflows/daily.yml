@@ -1,0 +1,180 @@
+name: Daily Social Manager
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Video slot"
+        required: true
+        type: choice
+        options:
+          - "1"
+          - "2"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-social-manager
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      slot: ${{ steps.slot.outputs.value }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Choose video slot
+        id: slot
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "value=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event.schedule }}" == "0 14 * * *" ]]; then
+            echo "value=2" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+
+      - name: Install Python packages
+        env:
+          CMAKE_ARGS: "-DGGML_NATIVE=OFF"
+          FORCE_CMAKE: "1"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download Hindi voice model
+        run: |
+          mkdir -p models/voices
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          from pathlib import Path
+
+          files = [
+              "hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx",
+              "hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx.json"
+          ]
+
+          for name in files:
+              downloaded = hf_hub_download(
+                  repo_id="rhasspy/piper-voices",
+                  filename=name
+              )
+              Path("models/voices", Path(name).name).write_bytes(
+                  Path(downloaded).read_bytes()
+              )
+          PY
+
+      - name: Build video
+        env:
+          SLOT: ${{ steps.slot.outputs.value }}
+          PAGES_BASE_URL: ${{ vars.PAGES_BASE_URL }}
+        run: python src/build.py
+
+      - name: Save generated videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-media-build
+          path: |
+            out/
+            public/
+          retention-days: 7
+
+      - name: Prepare GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy-pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy media library
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  publish-youtube:
+    needs: [build, deploy-pages]
+    if: ${{ vars.YT_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: social-media-build
+          path: .
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install publisher dependency
+        run: python -m pip install requests
+
+      - name: Publish YouTube Short
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: ${{ secrets.YOUTUBE_PRIVACY_STATUS }}
+        run: |
+          SLOT="${{ needs.build.outputs.slot }}"
+          DATE="$(date -u +%F)"
+          python src/publish_youtube.py \
+            "out/video-${DATE}-slot${SLOT}.mp4" \
+            "out/post-${SLOT}.json"
+
+  publish-instagram:
+    needs: [build, deploy-pages]
+    if: ${{ vars.IG_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: social-media-build
+          path: .
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install publisher dependencies
+        run: python -m pip install requests cryptography
+
+      - name: Publish Instagram Reel
+        env:
+          IG_TOKEN_FERNET_KEY: ${{ secrets.IG_TOKEN_FERNET_KEY }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+          PAGES_BASE_URL: ${{ vars.PAGES_BASE_URL }}
+        run: |
+          SLOT="${{ needs.build.outputs.slot }}"
+          python src/publish_instagram.py "out/post-${SLOT}.json"
