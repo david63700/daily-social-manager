@@ -1,4 +1,3 @@
-
 name: Import Daily Social Manager project
 
 on:
@@ -10,18 +9,17 @@ permissions:
 jobs:
   import-project:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
 
       - name: Check uploaded ZIP
         run: |
           test -f daily-social-manager-mapped-fixed.zip
           unzip -t daily-social-manager-mapped-fixed.zip
 
-      - name: Extract project into repository root
+      - name: Extract project
         run: |
           mkdir -p import-temp
           unzip -q daily-social-manager-mapped-fixed.zip -d import-temp
@@ -29,20 +27,19 @@ jobs:
           cp -a import-temp/daily-social-manager/. .
           rm -rf import-temp
           rm -f daily-social-manager-mapped-fixed.zip
-          rm -f .github/workflows/import-project.yml
-          test -f .github/workflows/daily.yml
           test -f src/build.py
           test -f config.json
+          test -f .github/workflows/daily.yml
 
-      - name: Commit imported files
+      - name: Commit project files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git reset -- .github/workflows/daily.yml
           if git diff --cached --quiet; then
             echo "No project changes to commit."
           else
             git commit -m "Install Daily Social Manager project"
             git push
           fi
-          
