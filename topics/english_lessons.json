@@ -1,0 +1,302 @@
+[
+  {
+    "topic": "Present simple tense",
+    "meaning": "Use it for habits, routines, and general facts.",
+    "example": "I study English every day."
+  },
+  {
+    "topic": "Present continuous tense",
+    "meaning": "Use it for an action happening now or around now.",
+    "example": "I am studying English now."
+  },
+  {
+    "topic": "Past simple tense",
+    "meaning": "Use it for a completed action in the past.",
+    "example": "I finished my homework yesterday."
+  },
+  {
+    "topic": "Future with will",
+    "meaning": "Use it for a future decision, prediction, or promise.",
+    "example": "I will practise tomorrow."
+  },
+  {
+    "topic": "A, an, and the",
+    "meaning": "Articles help identify whether a noun is general or specific.",
+    "example": "I saw a bird. The bird was blue."
+  },
+  {
+    "topic": "There is vs there are",
+    "meaning": "Use there is with a singular noun and there are with a plural noun.",
+    "example": "There is one book. There are two books."
+  },
+  {
+    "topic": "Much vs many",
+    "meaning": "Use many with countable plural nouns and much with uncountable nouns.",
+    "example": "How many books? How much water?"
+  },
+  {
+    "topic": "Some vs any",
+    "meaning": "Some is common in affirmative sentences; any is common in questions and negatives.",
+    "example": "I have some time. Do you have any questions?"
+  },
+  {
+    "topic": "Since vs for",
+    "meaning": "Since points to a starting time; for gives a duration.",
+    "example": "I have lived here since 2020. I have studied for two hours."
+  },
+  {
+    "topic": "Can vs could",
+    "meaning": "Can often expresses present ability; could can express past ability or a polite request.",
+    "example": "I can swim. Could you help me?"
+  },
+  {
+    "topic": "Should vs must",
+    "meaning": "Should gives advice; must expresses a strong obligation.",
+    "example": "You should revise. You must wear your ID card."
+  },
+  {
+    "topic": "Your vs you're",
+    "meaning": "Your shows possession; you're means you are.",
+    "example": "Your book is here. You're ready."
+  },
+  {
+    "topic": "Their vs there vs they're",
+    "meaning": "Their shows possession; there refers to a place; they're means they are.",
+    "example": "Their class is there. They're studying."
+  },
+  {
+    "topic": "Make vs do",
+    "meaning": "Make commonly means create; do commonly refers to an activity or task.",
+    "example": "Make a plan. Do your homework."
+  },
+  {
+    "topic": "Say vs tell",
+    "meaning": "Say focuses on the words; tell usually needs a listener or object.",
+    "example": "She said hello. She told me a story."
+  },
+  {
+    "topic": "Look after",
+    "meaning": "Look after means to take care of someone or something.",
+    "example": "I look after my younger brother."
+  },
+  {
+    "topic": "Give up",
+    "meaning": "Give up means to stop trying or stop doing something.",
+    "example": "Do not give up on learning."
+  },
+  {
+    "topic": "Find out",
+    "meaning": "Find out means to discover information.",
+    "example": "I want to find out the answer."
+  },
+  {
+    "topic": "Break the ice",
+    "meaning": "Break the ice means to make people feel more comfortable when they first meet.",
+    "example": "A simple question can break the ice."
+  },
+  {
+    "topic": "Once in a while",
+    "meaning": "Once in a while means occasionally, not very often.",
+    "example": "I watch a movie once in a while."
+  },
+  {
+    "topic": "Reliable",
+    "meaning": "Reliable describes someone or something that can be trusted.",
+    "example": "She is a reliable teammate."
+  },
+  {
+    "topic": "Improve",
+    "meaning": "Improve means to make something better or become better.",
+    "example": "I want to improve my speaking."
+  },
+  {
+    "topic": "Confident",
+    "meaning": "Confident means feeling able to do something successfully.",
+    "example": "I feel confident when I practise."
+  },
+  {
+    "topic": "Although vs however",
+    "meaning": "Although introduces a contrast within a sentence; however often connects contrasting sentences.",
+    "example": "Although it rained, we played. It rained; however, we played."
+  },
+  {
+    "topic": "Good vs well",
+    "meaning": "Good is usually an adjective; well is usually an adverb or means healthy.",
+    "example": "She is a good singer. She sings well."
+  },
+  {
+    "topic": "Few vs a few",
+    "meaning": "Few suggests almost none; a few means some.",
+    "example": "I have a few questions."
+  },
+  {
+    "topic": "Less vs fewer",
+    "meaning": "Fewer is used with countable plural nouns; less is used with uncountable amounts.",
+    "example": "Fewer mistakes, less noise."
+  },
+  {
+    "topic": "Used to",
+    "meaning": "Used to describes a past habit or situation that is no longer true.",
+    "example": "I used to play outside every evening."
+  },
+  {
+    "topic": "Would like",
+    "meaning": "Would like is a polite way to express a wish or request.",
+    "example": "I would like a glass of water."
+  },
+  {
+    "topic": "Neither...nor",
+    "meaning": "Neither...nor connects two negative alternatives.",
+    "example": "Neither Ravi nor Aman is absent."
+  },
+  {
+    "topic": "Why the sky looks blue",
+    "meaning": "Sunlight contains many colours. Air molecules scatter shorter blue wavelengths more strongly than longer red wavelengths.",
+    "example": "Blue light is scattered more strongly by the atmosphere."
+  },
+  {
+    "topic": "Why we see phases of the Moon",
+    "meaning": "The Moon reflects sunlight. As it orbits Earth, we see different portions of its sunlit half.",
+    "example": "The Moon does not make its own visible light; it reflects sunlight."
+  },
+  {
+    "topic": "The water cycle",
+    "meaning": "Water evaporates, condenses into clouds, and returns as precipitation. The process repeats.",
+    "example": "Evaporation, condensation, and precipitation are key stages of the water cycle."
+  },
+  {
+    "topic": "How plants make food",
+    "meaning": "Plants use light energy, water, and carbon dioxide to make sugars through photosynthesis.",
+    "example": "Photosynthesis uses light energy to help plants make sugars."
+  },
+  {
+    "topic": "What a habitat is",
+    "meaning": "A habitat is the natural place where an organism lives and finds resources it needs.",
+    "example": "A pond can be a habitat for fish, insects, and aquatic plants."
+  },
+  {
+    "topic": "Why bees visit flowers",
+    "meaning": "Many bees collect nectar and pollen. As they move between flowers, they can transfer pollen.",
+    "example": "Pollination helps many flowering plants reproduce."
+  },
+  {
+    "topic": "What gravity does",
+    "meaning": "Gravity is an attraction between objects with mass. Earth’s gravity pulls objects toward its centre.",
+    "example": "Gravity keeps the Moon in orbit around Earth."
+  },
+  {
+    "topic": "The difference between weather and climate",
+    "meaning": "Weather describes short-term atmospheric conditions. Climate describes long-term patterns in a region.",
+    "example": "A rainy afternoon is weather; long-term rainfall patterns describe climate."
+  },
+  {
+    "topic": "How a rainbow forms",
+    "meaning": "Water droplets can refract, reflect, and disperse sunlight, separating it into visible colours.",
+    "example": "A rainbow can appear when sunlight interacts with water droplets."
+  },
+  {
+    "topic": "Why the ocean is salty",
+    "meaning": "Rivers carry dissolved minerals and salts into the ocean. Water also evaporates, leaving most salts behind.",
+    "example": "Evaporation removes water but leaves dissolved salts behind."
+  },
+  {
+    "topic": "What a computer algorithm is",
+    "meaning": "An algorithm is a clear sequence of steps for solving a problem or completing a task.",
+    "example": "A recipe is an everyday example of step-by-step instructions."
+  },
+  {
+    "topic": "What the internet is",
+    "meaning": "The internet is a global network of connected computer networks that exchange data.",
+    "example": "Websites use the internet to send information between devices."
+  },
+  {
+    "topic": "What a password manager does",
+    "meaning": "A password manager stores and helps create unique passwords in an encrypted vault.",
+    "example": "Using a different strong password for each account reduces password reuse."
+  },
+  {
+    "topic": "What two-factor authentication means",
+    "meaning": "Two-factor authentication asks for a second proof of identity in addition to a password.",
+    "example": "A password plus an authenticator approval are two different factors."
+  },
+  {
+    "topic": "How GPS estimates location",
+    "meaning": "GPS receivers use timing signals from multiple satellites to estimate their position.",
+    "example": "A GPS receiver compares signals from several satellites to calculate location."
+  },
+  {
+    "topic": "What renewable energy means",
+    "meaning": "Renewable energy comes from sources that naturally replenish, such as sunlight, wind, and flowing water.",
+    "example": "Solar panels convert sunlight into electrical energy."
+  },
+  {
+    "topic": "How a solar panel works",
+    "meaning": "Photovoltaic cells convert light into electrical energy through the photovoltaic effect.",
+    "example": "A solar panel can generate electricity when sunlight reaches its cells."
+  },
+  {
+    "topic": "What recycling does",
+    "meaning": "Recycling processes used materials so they can become inputs for new products.",
+    "example": "Sorting paper, metal, glass, and some plastics supports recycling systems."
+  },
+  {
+    "topic": "Why biodiversity matters",
+    "meaning": "Biodiversity includes variety among living things, genes, and ecosystems. It supports resilient ecosystems.",
+    "example": "A healthy ecosystem often contains many different species."
+  },
+  {
+    "topic": "What an ecosystem is",
+    "meaning": "An ecosystem includes living organisms and the non-living environment interacting in an area.",
+    "example": "A forest ecosystem includes organisms, soil, water, and air."
+  },
+  {
+    "topic": "What a prime number is",
+    "meaning": "A prime number is a whole number greater than one with exactly two positive factors: one and itself.",
+    "example": "Seven is prime because its only positive factors are one and seven."
+  },
+  {
+    "topic": "Why zero is an even number",
+    "meaning": "An integer is even if it can be divided by two with no remainder. Zero meets this definition.",
+    "example": "Zero divided by two equals zero, with no remainder."
+  },
+  {
+    "topic": "What an average means",
+    "meaning": "The arithmetic mean is found by adding values and dividing by how many values there are.",
+    "example": "The mean of 2, 4, and 6 is 4."
+  },
+  {
+    "topic": "How to estimate percentages",
+    "meaning": "A percentage expresses a quantity as a part out of one hundred.",
+    "example": "Twenty-five percent means twenty-five out of every hundred."
+  },
+  {
+    "topic": "What a map scale shows",
+    "meaning": "A map scale relates a distance on a map to the corresponding distance on the ground.",
+    "example": "A scale can show that one centimetre represents one kilometre."
+  },
+  {
+    "topic": "Why time zones exist",
+    "meaning": "Earth rotates, so different longitudes experience noon at different times. Time zones organise local clocks.",
+    "example": "India uses Indian Standard Time, UTC plus five hours and thirty minutes."
+  },
+  {
+    "topic": "What a constitution does",
+    "meaning": "A constitution sets out the basic framework, institutions, powers, and principles of a state.",
+    "example": "The Constitution of India came into effect on 26 January 1950."
+  },
+  {
+    "topic": "What a democracy means",
+    "meaning": "In a democracy, people have a role in choosing leaders and influencing public decisions.",
+    "example": "Voting is one way eligible citizens participate in a democracy."
+  },
+  {
+    "topic": "What an endangered species is",
+    "meaning": "A species is endangered when it faces a very high risk of extinction in the wild.",
+    "example": "Habitat protection is one important conservation measure."
+  },
+  {
+    "topic": "How sound travels",
+    "meaning": "Sound travels as vibrations through a medium such as air, water, or solids.",
+    "example": "Sound cannot travel through a vacuum because there is no material medium."
+  }
+]

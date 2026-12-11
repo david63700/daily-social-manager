@@ -1,0 +1,20 @@
+{
+  "channel_name": "Everyday Knowledge Hindi-English",
+  "niche": "mixed evergreen educational topics: science, technology, geography, history, language, mathematics, nature, and practical learning",
+  "script_language": "Hindi explanation with concise English terms and examples",
+  "voice_model": "hi_IN-rohan-medium",
+  "video_width": 1080,
+  "video_height": 1920,
+  "fps": 30,
+  "max_video_seconds": 60,
+  "video_crf": 23,
+  "video_preset": "veryfast",
+  "keep_media_days": 7,
+  "slide_brand_line": "KNOW SOMETHING • EVERY DAY",
+  "cta": "Save this video and share one thing you learned.",
+  "daily_videos": 2,
+  "daily_slots": [
+    "1",
+    "2"
+  ]
+}
