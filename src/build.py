@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -18,10 +19,18 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out"
 PUBLIC = ROOT / "public"
 MEDIA = PUBLIC / "media"
+WORK = ROOT / "work"
 
 MODEL_REPO = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
 MODEL_FILE = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
 TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+WIDTH = 1080
+HEIGHT = 1920
+
+
+def today_india():
+    return datetime.now(TIMEZONE).date()
 
 
 def load_json(path: Path):
@@ -29,7 +38,7 @@ def load_json(path: Path):
         return json.load(f)
 
 
-def find_font(patterns: list[str], fallback: str) -> str:
+def find_font(patterns, fallback):
     roots = [
         Path("/usr/share/fonts/truetype"),
         Path("/usr/share/fonts/opentype"),
@@ -49,367 +58,393 @@ LATIN_FONT = find_font(
     ["DejaVuSans.ttf"],
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 )
+
 LATIN_BOLD = find_font(
     ["DejaVuSans-Bold.ttf"],
     LATIN_FONT,
 )
-DEV_FONT = find_font(
-    ["NotoSansDevanagari-Regular.ttf", "NotoSansDevanagariUI-Regular.ttf"],
-    LATIN_FONT,
-)
 
 
-def today_india() -> str:
-    return datetime.now(TIMEZONE).date().isoformat()
-
-
-def pick_topic(topics: list[dict], slot: int = 1):
-    if slot not in (1, 2):
-        raise ValueError("SLOT must be 1 or 2")
-
-    if not topics:
-        raise ValueError("Topic bank is empty.")
-
-    today = datetime.now(TIMEZONE).date()
-    start = datetime(2026, 12, 11).date()
-
-    index = ((today - start).days * 2 + slot - 1) % len(topics)
-
-    return index, topics[index], today.isoformat()
-
-
-def generate_script(topic: dict, config: dict, today: str) -> dict:
-    llm = Llama.from_pretrained(
-        repo_id=MODEL_REPO,
-        filename=MODEL_FILE,
-        n_ctx=2048,
-        n_threads=min(4, os.cpu_count() or 2),
-        verbose=False,
-    )
-
-    system = (
-        "You write accurate short Hindi-English educational explainers. "
-        "Return only valid JSON. Use only supplied facts. "
-        "Do not invent dates, statistics or claims. "
-        "Write natural Hindi in Devanagari. "
-        "Create exactly four short slides for a vertical video."
-    )
-
-    user = {
-        "date": today,
-        "topic": topic["topic"],
-        "verified_meaning": topic["meaning"],
-        "exact_example": topic["example"],
-        "required_json_shape": {
-            "title": "Short title",
-            "caption": "Short Hindi-English description",
-            "hashtags": [
-                "EnglishLearning",
-                "LearnEnglish",
-                "HindiToEnglish",
-            ],
-            "slides": [
-                {
-                    "headline": "Topic",
-                    "body_hi": "Hindi explanation",
-                    "voice_hi": "Spoken Hindi",
-                },
-                {
-                    "headline": "MEANING",
-                    "body_hi": "Meaning",
-                    "voice_hi": "Spoken explanation",
-                },
-                {
-                    "headline": "EXAMPLE",
-                    "body_hi": "Exact English example",
-                    "voice_hi": "Hindi narration with exact example",
-                },
-                {
-                    "headline": "PRACTISE",
-                    "body_hi": "Practice prompt",
-                    "voice_hi": "Short closing",
-                },
-            ],
-        },
-    }
-
-    response = llm.create_chat_completion(
-        messages=[
-            {"role": "system", "content": system},
-            {
-                "role": "user",
-                "content": json.dumps(user, ensure_ascii=False),
-            },
-        ],
-        temperature=0.4,
-        max_tokens=900,
-    )
-
-    raw = response["choices"][0]["message"]["content"].strip()
-    match = re.search(r"\{.*\}", raw, flags=re.S)
-
-    if not match:
-        raise RuntimeError("The AI did not return valid JSON.")
-
-    data = json.loads(match.group(0))
-    slides = data.get("slides")
-
-    if not isinstance(slides, list) or len(slides) != 4:
-        raise RuntimeError("Exactly four slides are required.")
-
-    for slide in slides:
-        for key in ("headline", "body_hi", "voice_hi"):
-            if not isinstance(slide.get(key), str) or not slide[key].strip():
-                raise RuntimeError(f"Missing slide field: {key}")
-
-    slides[2]["body_hi"] = topic["example"]
-
-    data["title"] = str(data.get("title", topic["topic"]))[:90]
-    data["caption"] = str(data.get("caption", "आज का छोटा English lesson."))
-
-    tags = data.get("hashtags", [])
-    if not isinstance(tags, list):
-        tags = []
-
-    clean_tags = [
-        re.sub(r"[^A-Za-z0-9_]", "", str(tag).lstrip("#"))
-        for tag in tags[:5]
-    ]
-
-    clean_tags = [tag for tag in clean_tags if tag]
-
-    data["hashtags"] = clean_tags
-    data["caption"] += "\n\n" + " ".join(
-        "#" + tag for tag in clean_tags
-    )
-
-    data["topic"] = topic["topic"]
-    data["date"] = today
-    data["voice_script"] = "\n".join(
-        slide["voice_hi"] for slide in slides
-    )
-
-    return data
+def get_font(size, bold=False):
+    path = LATIN_BOLD if bold else LATIN_FONT
+    return ImageFont.truetype(path, size=size)
 
 
 def wrap_by_width(draw, text, font, max_width):
-    words = text.split()
-
-    if not words:
-        return [""]
-
+    words = str(text).split()
     lines = []
-    current = words[0]
+    current = ""
 
-    for word in words[1:]:
-        candidate = current + " " + word
+    for word in words:
+        candidate = f"{current} {word}".strip()
 
         if draw.textbbox((0, 0), candidate, font=font)[2] <= max_width:
             current = candidate
         else:
-            lines.append(current)
+            if current:
+                lines.append(current)
             current = word
 
-    lines.append(current)
+    if current:
+        lines.append(current)
 
-    return lines
+    return lines or [""]
 
 
-def draw_centered_block(draw, text, y, font, fill, width=820, line_gap=20):
-    lines = wrap_by_width(draw, text, font, width)
+def draw_centered_block(draw, text, font, y, fill, max_width=900, spacing=20):
+    lines = wrap_by_width(draw, text, font, max_width)
 
-    heights = [
-        draw.textbbox((0, 0), line, font=font)[3]
-        - draw.textbbox((0, 0), line, font=font)[1]
-        for line in lines
-    ]
-
-    total_height = sum(heights) + line_gap * max(0, len(lines) - 1)
-    current_y = y - total_height // 2
-
-    for line, height in zip(lines, heights):
+    for line in lines:
         box = draw.textbbox((0, 0), line, font=font)
-        x = (1080 - (box[2] - box[0])) // 2
+        line_width = box[2] - box[0]
+        x = (WIDTH - line_width) // 2
+        draw.text((x, y), line, font=font, fill=fill)
+        y += box[3] - box[1] + spacing
 
-        draw.text(
-            (x, current_y - box[1]),
-            line,
-            font=font,
-            fill=fill,
-        )
-
-        current_y += height + line_gap
+    return y
 
 
-def make_slide(slide, index, count, config, out_path):
-    width = int(config["video_width"])
-    height = int(config["video_height"])
+def make_model():
+    from huggingface_hub import hf_hub_download
 
-    img = Image.new("RGB", (width, height), (12, 17, 30))
-    draw = ImageDraw.Draw(img)
-
-    draw.rounded_rectangle(
-        (64, 80, width - 64, height - 80),
-        radius=42,
-        outline=(65, 83, 115),
-        width=3,
+    model_path = hf_hub_download(
+        repo_id=MODEL_REPO,
+        filename=MODEL_FILE,
     )
 
-    draw.rounded_rectangle(
-        (88, 112, width - 88, 132),
-        radius=10,
-        fill=(45, 58, 84),
+    return Llama(
+        model_path=model_path,
+        n_ctx=4096,
+        n_threads=max(1, min(4, os.cpu_count() or 2)),
+        verbose=False,
     )
 
-    draw.rounded_rectangle(
-        (
-            88,
-            112,
-            88 + int((width - 176) * (index + 1) / count),
-            132,
-        ),
-        radius=10,
-        fill=(75, 190, 170),
+
+def generate_script(llm, topic, language):
+    prompt = f"""
+Create a short educational social media video script.
+
+Topic: {topic}
+Language: {language}
+
+Requirements:
+- Accurate, useful and understandable.
+- Strong opening hook.
+- Four short sections.
+- Each section should be suitable for a vertical video.
+- Avoid unsupported statistics and fabricated facts.
+- End with a concise takeaway.
+- Return valid JSON only.
+
+Format:
+{{
+  "title": "Short title",
+  "hook": "Opening hook",
+  "slides": [
+    {{"heading": "Heading", "text": "Explanation"}},
+    {{"heading": "Heading", "text": "Explanation"}},
+    {{"heading": "Heading", "text": "Explanation"}},
+    {{"heading": "Takeaway", "text": "Final message"}}
+  ],
+  "caption": "Social caption",
+  "hashtags": ["#learning", "#education"]
+}}
+"""
+
+    result = llm(
+        prompt,
+        max_tokens=900,
+        temperature=0.65,
+        stop=["</s>"],
     )
 
-    brand = config.get("slide_brand_line", "LEARN SOMETHING DAILY")
+    raw = result["choices"][0]["text"].strip()
+
+    match = re.search(r"\{.*\}", raw, re.S)
+    if not match:
+        raise RuntimeError("AI did not return valid JSON.")
+
+    data = json.loads(match.group(0))
+
+    if not isinstance(data.get("slides"), list) or len(data["slides"]) < 4:
+        raise RuntimeError("AI generated an incomplete slide list.")
+
+    data["slides"] = data["slides"][:4]
+
+    return data
+
+
+def validate_script(data):
+    required = ["title", "hook", "slides", "caption", "hashtags"]
+
+    for key in required:
+        if key not in data:
+            raise RuntimeError(f"Missing script field: {key}")
+
+    for slide in data["slides"]:
+        if not slide.get("heading") or not slide.get("text"):
+            raise RuntimeError("A slide is missing its heading or text.")
+
+    if len(data["title"]) > 120:
+        raise RuntimeError("Generated title is too long.")
+
+    if len(data["slides"]) != 4:
+        raise RuntimeError("Expected exactly four slides.")
+
+
+def make_slide(heading, body, output, number):
+    image = Image.new("RGB", (WIDTH, HEIGHT), (14, 19, 29))
+    draw = ImageDraw.Draw(image)
+
+    draw.rounded_rectangle(
+        (55, 55, WIDTH - 55, HEIGHT - 55),
+        radius=40,
+        outline=(62, 81, 110),
+        width=4,
+    )
 
     draw.text(
-        (width // 2, 205),
-        brand,
-        font=ImageFont.truetype(LATIN_BOLD, 25),
-        fill=(130, 204, 196),
-        anchor="mm",
+        (100, 120),
+        "DAILY KNOWLEDGE",
+        font=get_font(32, True),
+        fill=(112, 180, 255),
     )
 
-    headline = str(slide["headline"])
-    body = str(slide["body_hi"])
-
-    headline_font = ImageFont.truetype(LATIN_BOLD, 60)
-
-    body_font_path = (
-        DEV_FONT
-        if any("\u0900" <= ch <= "\u097f" for ch in body)
-        else LATIN_FONT
+    draw.text(
+        (100, HEIGHT - 150),
+        f"{number:02d} / 04",
+        font=get_font(28),
+        fill=(170, 180, 195),
     )
 
-    body_font = ImageFont.truetype(body_font_path, 50)
-
-    draw.rounded_rectangle(
-        (125, 360, width - 125, 580),
-        radius=34,
-        fill=(27, 40, 64),
-        outline=(74, 98, 133),
-        width=2,
-    )
-
-    draw_centered_block(
+    y = 450
+    y = draw_centered_block(
         draw,
-        headline,
-        470,
-        headline_font,
-        (245, 247, 250),
+        heading,
+        get_font(68, True),
+        y,
+        (255, 255, 255),
     )
 
-    draw.rounded_rectangle(
-        (125, 660, width - 125, 1370),
-        radius=34,
-        fill=(19, 29, 48),
-        outline=(54, 77, 109),
-        width=2,
-    )
+    y += 65
 
     draw_centered_block(
         draw,
         body,
-        1015,
-        body_font,
-        (230, 237, 246),
+        get_font(43),
+        y,
+        (210, 220, 235),
+        max_width=850,
+        spacing=25,
     )
 
-    small_font = ImageFont.truetype(LATIN_FONT, 26)
-
-    draw.text(
-        (width // 2, 1510),
-        f"{index + 1:02d} / {count:02d}",
-        font=small_font,
-        fill=(145, 163, 190),
-        anchor="mm",
-    )
-
-    draw.text(
-        (width // 2, 1645),
-        "PRACTISE • REPEAT • IMPROVE",
-        font=small_font,
-        fill=(100, 190, 176),
-        anchor="mm",
-    )
-
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out_path, quality=94)
+    image.save(output, quality=94)
 
 
-def run_piper(text, out_wav, voice_model, voice_dir):
-    model_path = voice_dir / f"{voice_model}.onnx"
+def make_video(slides, output, config):
+    duration = int(config.get("slide_seconds", 5))
 
-    if not model_path.exists():
-        raise FileNotFoundError(
-            f"Piper voice model not found: {model_path}"
+    for i, slide in enumerate(slides, start=1):
+        make_slide(
+            slide["heading"],
+            slide["text"],
+            WORK / f"slide-{i:02d}.jpg",
+            i,
         )
 
-    subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "piper",
-            "-m",
-            str(model_path),
-            "-f",
-            str(out_wav),
-        ],
-        input=text,
-        text=True,
-        check=True,
-        cwd=ROOT,
-    )
+    concat_file = WORK / "slides.txt"
 
+    with concat_file.open("w", encoding="utf-8") as f:
+        for i in range(1, 5):
+            f.write(f"file 'slide-{i:02d}.jpg'\n")
+            f.write(f"duration {duration}\n")
 
-def ffprobe_seconds(file):
-    raw = subprocess.check_output(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1:nokey=1",
-            str(file),
-        ],
-        text=True,
-    ).strip()
+        f.write("file 'slide-04.jpg'\n")
 
-    return max(1.0, float(raw))
-
-
-def make_segment(image, audio, video, config):
     subprocess.run(
         [
             "ffmpeg",
             "-y",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-loop",
-            "1",
-            "-i",
-            str(image),
-            "-i",
-            str(audio),
+            "-f", "concat",
+            "-safe", "0",
+            "-i", str(concat_file),
             "-vf",
-            (
-                f"scale={config['video_width']}:"
-                f"{config['video_height']},"
+            f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease,"
+            f"pad={WIDTH}:{HEIGHT}:(ow-iw)/2:(oh-ih)/2,format=yuv420p",
+            "-r", "30",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", str(config.get("video_crf", 23)),
+            "-an",
+            "-movflags", "+faststart",
+            str(output),
+        ],
+        cwd=WORK,
+        check=True,
+    )
+
+
+def ffprobe_seconds(video):
+    result = subprocess.run(
+        [
+            "ffprobe",
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            str(video),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    return float(result.stdout.strip())
+
+
+def pull_recent_media(base_url, today, keep_days):
+    if not base_url:
+        print("PAGES_BASE_URL is not configured; archive retrieval skipped.")
+        return
+
+    MEDIA.mkdir(parents=True, exist_ok=True)
+
+    for days_ago in range(keep_days):
+        date = today - timedelta(days=days_ago)
+
+        for slot in (1, 2):
+            filename = f"video-{date}-slot{slot}.mp4"
+            destination = MEDIA / filename
+
+            if destination.exists():
+                continue
+
+            url = f"{base_url.rstrip('/')}/media/{filename}"
+
+            try:
+                response = requests.get(url, timeout=30)
+
+                if response.status_code == 200:
+                    destination.write_bytes(response.content)
+                    print(f"Retrieved archived video: {filename}")
+
+            except requests.RequestException as exc:
+                print(f"Archive retrieval failed for {filename}: {exc}")
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    MEDIA.mkdir(parents=True, exist_ok=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+
+    config_path = ROOT / "config.json"
+    topics_path = ROOT / "topics" / "english_lessons.json"
+
+    config = load_json(config_path)
+    topics_data = load_json(topics_path)
+
+    topics = topics_data.get("topics", topics_data)
+    if not isinstance(topics, list) or not topics:
+        raise RuntimeError("No topics found in topic file.")
+
+    today = today_india()
+    date_name = today.isoformat()
+
+    slot = int(os.environ.get("SLOT", "1"))
+    if slot not in (1, 2):
+        raise RuntimeError("SLOT must be 1 or 2.")
+
+    video_name = f"video-{date_name}-slot{slot}.mp4"
+    video = OUT / video_name
+
+    base_url = os.environ.get("PAGES_BASE_URL", "").strip()
+    keep_days = int(config.get("keep_media_days", 14))
+
+    pull_recent_media(base_url, today, keep_days)
+
+    archived_video = MEDIA / video_name
+    if archived_video.exists():
+        raise RuntimeError(
+            f"Duplicate prevention: a video already exists for {date_name}, slot {slot}."
+        )
+
+    topic_entry = topics[(slot - 1) % len(topics)]
+
+    if isinstance(topic_entry, dict):
+        topic = topic_entry.get("topic", topic_entry.get("title", "General knowledge"))
+        language = topic_entry.get("language", "English")
+    else:
+        topic = str(topic_entry)
+        language = "English"
+
+    print(f"Generating slot {slot}: {topic} ({language})")
+
+    llm = make_model()
+    data = generate_script(llm, topic, language)
+    validate_script(data)
+
+    make_video(data["slides"], video, config)
+
+    duration = ffprobe_seconds(video)
+
+    if duration > int(config.get("max_video_seconds", 60)):
+        raise RuntimeError(f"Video too long: {duration:.1f}s")
+
+    cover = OUT / f"cover-{date_name}-slot{slot}.jpg"
+    Image.open(WORK / "slide-01.jpg").save(cover, quality=92)
+
+    data["duration_seconds"] = round(duration, 1)
+    data["video_filename"] = video.name
+    data["cover_filename"] = cover.name
+    data["slot"] = slot
+    data["date"] = date_name
+
+    post_file = OUT / f"post-{slot}.json"
+    post_file.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    (MEDIA / video.name).write_bytes(video.read_bytes())
+    (MEDIA / cover.name).write_bytes(cover.read_bytes())
+
+    media_bytes = sum(
+        p.stat().st_size
+        for p in MEDIA.iterdir()
+        if p.is_file()
+    )
+
+    if media_bytes > 750 * 1024 * 1024:
+        raise RuntimeError(
+            f"Media library is {media_bytes / (1024 ** 2):.1f} MiB; "
+            "refusing to deploy above the 750 MiB safety ceiling."
+        )
+
+    files = sorted(p.name for p in MEDIA.iterdir() if p.is_file())
+
+    links = "\n".join(
+        f'<li><a href="media/{name}">{name}</a></li>'
+        for name in files
+    )
+
+    page = (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<title>Daily Social Manager Media</title></head><body>"
+        "<h1>Generated media</h1><ul>"
+        + links
+        + "</ul></body></html>"
+    )
+
+    (PUBLIC / "index.html").write_text(page, encoding="utf-8")
+
+    print(f"Build complete: {video}")
+    print(f"Post metadata: {post_file}")
+    print(f"Video duration: {duration:.1f} seconds")
+
+
+if __name__ == "__main__":
+    main()
+         f"{config['video_height']},"
                 f"fps={config['fps']}"
             ),
             "-c:v",
