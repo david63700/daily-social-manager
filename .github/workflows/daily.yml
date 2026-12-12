@@ -1,9 +1,11 @@
+
 name: Daily Social Manager
 
 on:
   schedule:
     - cron: "0 8 * * *"
     - cron: "0 14 * * *"
+
   workflow_dispatch:
     inputs:
       slot:
@@ -111,6 +113,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy media library
         id: deployment
@@ -118,8 +121,9 @@ jobs:
 
   publish-youtube:
     needs: [build, deploy-pages]
-    if: ${{ vars.YT_ENABLED == 'true' }}
+    if: ${{ github.event_name == 'schedule' && vars.YT_ENABLED == 'true' }}
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -144,15 +148,16 @@ jobs:
           YOUTUBE_PRIVACY_STATUS: ${{ secrets.YOUTUBE_PRIVACY_STATUS }}
         run: |
           SLOT="${{ needs.build.outputs.slot }}"
-          DATE="$(date -u +%F)"
+          DATE="$(TZ=Asia/Kolkata date +%F)"
           python src/publish_youtube.py \
             "out/video-${DATE}-slot${SLOT}.mp4" \
             "out/post-${SLOT}.json"
 
   publish-instagram:
     needs: [build, deploy-pages]
-    if: ${{ vars.IG_ENABLED == 'true' }}
+    if: ${{ github.event_name == 'schedule' && vars.IG_ENABLED == 'true' }}
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
