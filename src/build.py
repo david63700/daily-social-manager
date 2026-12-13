@@ -1,6 +1,108 @@
 from __future__ import annotations
 
-import json
+import 
+def generate_script(llm, content: dict, config: dict) -> dict:
+    brief = {
+        "topic": content["topic"],
+        "mode": content["mode"],
+        "language": config.get(
+            "script_language",
+            "Hindi narration with simple English terms"
+        ),
+        "research_context": content.get("facts", [])[:6],
+    }
+
+    prompt = (
+        "Write an engaging and accurate Hindi-English explainer "
+        "for an Indian audience. Use natural conversational Hindi. "
+        "Create exactly four scenes. Each scene needs heading, "
+        "on-screen text, and spoken narration. Keep the video "
+        "between 20 and 50 seconds. Do not invent facts, statistics, "
+        "dates, or quotations. Use only supplied research context. "
+        "Return one valid JSON object only, without markdown.\n\n"
+        "Required JSON structure:\n"
+        '{"title":"...","hook":"...","slides":['
+        '{"heading":"...","text":"...","narration":"..."},'
+        '{"heading":"...","text":"...","narration":"..."},'
+        '{"heading":"...","text":"...","narration":"..."},'
+        '{"heading":"...","text":"...","narration":"..."}],'
+        '"caption":"...","hashtags":["#...","#..."]}\n\n'
+        "CONTENT BRIEF:\n"
+        + json.dumps(brief, ensure_ascii=False)
+    )
+
+    last_error = None
+
+    for attempt in range(3):
+        try:
+            result = llm(
+                prompt,
+                max_tokens=1800,
+                temperature=0.15 if attempt else 0.3,
+                top_p=0.85,
+                repeat_penalty=1.08,
+                stop=["</s>"],
+            )
+
+            choices = result.get("choices", [])
+            if not choices:
+                raise ValueError("Model returned no choices.")
+
+            raw = str(choices[0].get("text", "")).strip()
+            if not raw:
+                raise ValueError("Model returned empty output.")
+
+            # Extract a complete JSON object, ignoring surrounding text.
+            start = raw.find("{")
+            if start < 0:
+                raise ValueError("No JSON object found.")
+
+            depth = 0
+            in_string = False
+            escaped = False
+            end = -1
+
+            for i in range(start, len(raw)):
+                char = raw[i]
+
+                if in_string:
+                    if escaped:
+                        escaped = False
+                    elif char == "\\":
+                        escaped = True
+                    elif char == '"':
+                        in_string = False
+                    continue
+
+                if char == '"':
+                    in_string = True
+                elif char == "{":
+                    depth += 1
+                elif char == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = i
+                        break
+
+            if end < 0:
+                raise ValueError("JSON output was incomplete.")
+
+            payload = json.loads(raw[start:end + 1])
+            validate_script(payload)
+            return payload
+
+        except Exception as exc:
+            last_error = exc
+            print(
+                f"AI script attempt {attempt + 1}/3 failed: "
+                f"{type(exc).__name__}: {exc}"
+            )
+
+    raise RuntimeError(
+        "AI script generation failed after three attempts. "
+        f"Last error: {last_error}"
+    ) from last_error
+                
 import os
 import re
 import subprocess
